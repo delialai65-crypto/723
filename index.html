@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔術方塊速解（CFOP）教學與練習互動網頁（豪華版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 3D 舞台與 CSS 3D 方塊樣式 */
+    .cube-scene {
+      width: 100%;
+      height: 100%;
+      perspective: 920px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .cube-scene:active {
+      cursor: grabbing;
+    }
+    .cube-camera {
+      position: relative;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      transform: rotateX(-26deg) rotateY(36deg);
+      transition: transform 0.14s ease-out;
+    }
+    .cubie {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      transform-style: preserve-3d;
+    }
+    .cubie-face {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 2px solid rgba(15, 23, 42, 0.9);
+      box-sizing: border-box;
+      padding: 5px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sticker {
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    }
+
+    /* 標準 WCA 六色貼紙與多主題配色 */
+    .sticker-W { background: #f8fafc; } /* 上 U - 白 */
+    .sticker-Y { background: #facc15; } /* 下 D - 黃 */
+    .sticker-G { background: #22c55e; } /* 前 F - 綠 */
+    .sticker-B { background: #3b82f6; } /* 後 B - 藍 */
+    .sticker-R { background: #ef4444; } /* 右 R - 紅 */
+    .sticker-O { background: #f97316; } /* 左 L - 橙 */
+    .sticker-X { background: #1e2433; } /* 內部/未翻色 */
+
+    /* 高對比色盲友善配色 */
+    body.theme-high-contrast .sticker-W { background: #ffffff; }
+    body.theme-high-contrast .sticker-Y { background: #fde047; }
+    body.theme-high-contrast .sticker-G { background: #10b981; }
+    body.theme-high-contrast .sticker-B { background: #1d4ed8; }
+    body.theme-high-contrast .sticker-R { background: #dc2626; }
+    body.theme-high-contrast .sticker-O { background: #c026d3; }
+
+    /* 經典黑底貼紙風 */
+    body.theme-classic-sticker .cubie-face {
+      background: #090a0f;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    body.theme-classic-sticker .sticker {
+      border-radius: 4px;
+    }
+
+    /* 柔和馬卡龍磨砂配色 */
+    body.theme-pastel .sticker-W { background: #f8fafc; }
+    body.theme-pastel .sticker-Y { background: #fef08a; }
+    body.theme-pastel .sticker-G { background: #86efac; }
+    body.theme-pastel .sticker-B { background: #93c5fd; }
+    body.theme-pastel .sticker-R { background: #fda4af; }
+    body.theme-pastel .sticker-O { background: #fdba74; }
+
+    /* 自訂捲軸微調 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 backdrop-blur bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-amber-500 flex items-center justify-center text-white font-black shadow-sm shrink-0">
+          3×3
+        </div>
+        <div class="truncate">
+          <span class="font-bold text-sm sm:text-base tracking-tight">CFOP 魔術方塊速解訓練台</span>
+          <span class="hidden md:inline-block ml-2 text-xs px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-bold shadow-xs">
+            DELUXE 豪華版
+          </span>
+        </div>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#simulator-section" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">3D 播放器與計時</a>
+        <a href="#analytics-section" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">走勢與分段分析</a>
+        <a href="#cfop-section" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">Cross &amp; F2L</a>
+        <a href="#drill-section" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">抽題與每日課表</a>
+        <a href="#algorithms-section" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">OLL/PLL 與測驗</a>
+        <a href="#resources-section" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition">網站與付費課程</a>
+      </nav>
+
+      <button
+        id="theme-toggle-btn"
+        type="button"
+        aria-label="切換深淺色模式"
+        class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0"
+      >
+        <span id="theme-label">深色模式</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12">
+    <!-- 英雄區簡介 -->
+    <section class="rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white p-6 sm:p-10 shadow-lg relative overflow-hidden">
+      <div class="relative z-10 max-w-4xl space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/25 border border-amber-300/40 text-amber-200 text-xs font-bold tracking-wide">
+            ★ 豪華訓練版：分段計時 · 走勢折線圖 · 熟練度追蹤 · 辨認測驗 · 多款配色
+          </span>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-semibold tracking-wide">
+            WCA 標準：上白(U)・下黃(D)・前綠(F)・後藍(B)・右紅(R)・左橙(L)
+          </span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold leading-tight">
+          魔術方塊速解（CFOP）豪華訓練工作台
+        </h1>
+        <p class="text-sm sm:text-base text-indigo-100 leading-relaxed">
+          整合可互動 3D 魔術方塊與多風格貼紙配色、階段分段計時器（Cross/F2L/OLL/PLL）、Ao5/Ao12 成績走勢圖、公式熟練度標記與頂層辨認測驗，以及免費工具與付費學習管道總覽。
+        </p>
+        <div class="flex flex-wrap gap-2.5 pt-1">
+          <a href="#cfop-section" class="px-4 py-2.5 rounded-xl bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/25 font-semibold text-xs sm:text-sm transition">
+            Cross &amp; F2L 訓練
+          </a>
+          <a href="#drill-section" class="px-4 py-2.5 rounded-xl bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/40 font-semibold text-xs sm:text-sm transition">
+            F2L 抽題與每日課表
+          </a>
+          <a href="#algorithms-section" class="px-4 py-2.5 rounded-xl bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/25 font-semibold text-xs sm:text-sm transition">
+            OLL/PLL 公式與辨認測驗
+          </a>
+          <a href="#resources-section" class="px-4 py-2.5 rounded-xl bg-indigo-500/40 hover:bg-indigo-500/60 border border-white/25 font-semibold text-xs sm:text-sm transition">
+            網站與付費課程
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 1. 3D 魔術方塊逐步播放器 + WCA 觀察與 Ao5/Ao12 計時器      -->
+    <!-- ========================================================== -->
+    <section id="simulator-section" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Section 01 · 3D Player &amp; Timer</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">3D 魔術方塊逐步播放器與速解計時器</h2>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          拖曳 3D 方塊可自由旋轉視角；支援 <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-xs">Space</kbd> 空白鍵計時與四段分段。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 左側：3D 模擬器與逐步播放器 -->
+        <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-6 flex flex-col justify-between space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-view="iso" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">等角視角</button>
+              <button type="button" data-view="top" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">頂面(U)</button>
+              <button type="button" data-view="front" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">前面(F)</button>
+              <button type="button" data-view="right" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">右面(R)</button>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="cube-style-select" aria-label="切換魔術方塊外觀風格" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <option value="default">WCA 標準無貼紙</option>
+                <option value="theme-classic-sticker">經典黑底貼紙風</option>
+                <option value="theme-high-contrast">高對比色盲友善</option>
+                <option value="theme-pastel">柔和磨砂馬卡龍</option>
+              </select>
+              <button id="scramble-3d-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition">
+                20 步打亂
+              </button>
+              <button id="reset-3d-btn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">
+                還原已解狀態
+              </button>
+            </div>
+          </div>
+
+          <!-- 3D 畫布 -->
+          <div class="h-72 sm:h-80 rounded-2xl bg-gradient-to-b from-slate-100 to-slate-200/80 dark:from-slate-800/70 dark:to-slate-900 border border-slate-200/80 dark:border-slate-700/70 relative overflow-hidden">
+            <div id="cube-scene" class="cube-scene">
+              <div id="cube-camera" class="cube-camera"></div>
+            </div>
+            <div class="absolute bottom-3 left-3 text-[11px] px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 backdrop-blur">
+              前：綠(F) · 上：白(U) · 右：紅(R)
+            </div>
+          </div>
+
+          <!-- 單步轉動快捷列 -->
+          <div class="space-y-2">
+            <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">單步手動轉動（順時針 / 逆時針 '）</div>
+            <div id="manual-moves-bar" class="grid grid-cols-6 sm:grid-cols-12 gap-1.5"></div>
+          </div>
+
+          <!-- 公式逐步播放器 -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 p-3.5 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="seq-input"
+                type="text"
+                value="R U R' U' R' F R2 U' R' U' R U R' F'"
+                placeholder="輸入公式，例如：R U R' U' 或 F R U R' U' F'"
+                class="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <button id="load-seq-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition shrink-0">
+                載入公式
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button id="prev-step-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  ◀ 上一步
+                </button>
+                <button id="play-pause-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                  ▶ 自動播放
+                </button>
+                <button id="next-step-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  下一步 ▶
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-500 dark:text-slate-400">速度：</span>
+                <select id="play-speed-select" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs font-semibold">
+                  <option value="850">慢速 (0.85s)</option>
+                  <option value="480" selected>標準 (0.48s)</option>
+                  <option value="240">快速 (0.24s)</option>
+                </select>
+                <span id="step-counter" class="font-mono font-bold text-indigo-600 dark:text-indigo-400 ml-1">0 / 0</span>
+              </div>
+            </div>
+
+            <div id="seq-tokens-view" class="flex flex-wrap gap-1.5 min-h-[28px] text-xs font-mono"></div>
+          </div>
+        </div>
+
+        <!-- 右側：WCA 觀察倒數、打亂公式與 Ao5/Ao12 計時器 -->
+        <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs p-4 sm:p-6 flex flex-col justify-between space-y-5">
+          <!-- 打亂公式列 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">WCA 風格打亂</span>
+              <div class="flex items-center gap-2">
+                <button id="apply-scramble-3d-btn" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                  同步至 3D
+                </button>
+                <button id="new-scramble-btn" type="button" class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline">
+                  換一組
+                </button>
+              </div>
+            </div>
+            <div id="timer-scramble-text" class="p-3 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-xs sm:text-sm font-semibold leading-relaxed text-slate-800 dark:text-slate-100 break-words">
+              正在產生打亂...
+            </div>
+          </div>
+
+          <!-- 主計時器顯示區 -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-sm font-bold text-slate-800 dark:text-slate-100">速解練習計時器</span>
+              <div class="flex items-center gap-3 text-xs flex-wrap">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="split-mode-toggle" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500" />
+                  <span class="font-semibold text-indigo-600 dark:text-indigo-400">CFOP 四段計時</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="inspection-toggle" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                  <span>15s 觀察</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input id="sound-toggle" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                  <span>音效</span>
+                </label>
+              </div>
+            </div>
+
+            <div
+              id="timer-pad"
+              role="button"
+              tabindex="0"
+              aria-label="魔術方塊計時器感應區"
+              class="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-5 text-center select-none cursor-pointer transition-colors"
+            >
+              <div id="timer-phase-label" class="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
+                按住 [空白鍵] 或 [點擊此處] 準備開始
+              </div>
+              <div id="timer-display" class="font-mono text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
+                00.00
+              </div>
+              <div id="split-progress-bar" class="hidden mt-3 grid grid-cols-4 gap-1.5 text-[11px] font-mono">
+                <div data-split-idx="0" class="split-pill rounded-lg py-1 px-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-slate-400">Cross</div>
+                  <div class="split-val font-bold">--</div>
+                </div>
+                <div data-split-idx="1" class="split-pill rounded-lg py-1 px-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-slate-400">F2L</div>
+                  <div class="split-val font-bold">--</div>
+                </div>
+                <div data-split-idx="2" class="split-pill rounded-lg py-1 px-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-slate-400">OLL</div>
+                  <div class="split-val font-bold">--</div>
+                </div>
+                <div data-split-idx="3" class="split-pill rounded-lg py-1 px-1.5 bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-slate-400">PLL</div>
+                  <div class="split-val font-bold">--</div>
+                </div>
+              </div>
+              <div id="timer-sub-hint" class="text-[11px] text-slate-400 dark:text-slate-500 mt-2">
+                計時中按任意鍵或點擊停止（開啟四段計時時按 4 次依序記錄 Cross/F2L/OLL/PLL）
+              </div>
+            </div>
+          </div>
+
+          <!-- Best / Ao5 / Ao12 統計卡片 -->
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 p-3">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Best 最佳</div>
+              <div id="stat-best" class="font-mono text-base sm:text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">--.--</div>
+            </div>
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 p-3">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Ao5 平均</div>
+              <div id="stat-ao5" class="font-mono text-base sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">--.--</div>
+            </div>
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-800/80 p-3">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Ao12 平均</div>
+              <div id="stat-ao12" class="font-mono text-base sm:text-lg font-extrabold text-violet-600 dark:text-violet-400 mt-0.5">--.--</div>
+            </div>
+          </div>
+
+          <!-- 歷史成績清單 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs gap-2 flex-wrap">
+              <span class="font-bold text-slate-700 dark:text-slate-300">
+                歷史紀錄（<span id="history-count">0</span> 筆）
+              </span>
+              <div class="flex items-center gap-2.5">
+                <button id="export-data-btn" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
+                  匯出備份
+                </button>
+                <button id="clear-history-btn" type="button" class="text-rose-600 dark:text-rose-400 hover:underline font-semibold">
+                  清空紀錄
+                </button>
+              </div>
+            </div>
+            <div id="history-list" class="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+              <div class="text-xs text-slate-400 text-center py-4">尚無計時紀錄，快來試一趟吧！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 1.5 豪華版：成績走勢折線圖與 CFOP 四段瓶頸分析             -->
+    <!-- ========================================================== -->
+    <section id="analytics-section" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Deluxe Analytics · Trend &amp; Split Breakdown</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">成績走勢折線圖與 CFOP 四段耗時分析</h2>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <label for="goal-sec-input" class="font-semibold text-slate-600 dark:text-slate-300">目標秒數 (s)：</label>
+          <input id="goal-sec-input" type="number" min="5" max="120" step="0.5" value="20" class="w-20 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-mono font-bold" />
+          <span id="goal-gap-badge" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-bold">
+            目標差距評估中
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm sm:text-base">近期單次秒數走勢（最近 20 趟）</h3>
+            <span class="text-xs text-slate-400">綠虛線為目標秒數基準</span>
+          </div>
+          <div id="trend-chart-container" class="w-full h-44 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center p-2">
+            <span class="text-xs text-slate-400">完成至少 2 趟計時後將自動繪製秒數趨勢圖</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-3">
+          <h3 class="font-bold text-sm sm:text-base">Cross / F2L / OLL / PLL 平均佔比</h3>
+          <div id="split-stats-bars" class="space-y-2.5 text-xs">
+            <div class="text-slate-400 py-6 text-center">開啟「CFOP 四段計時」完成至少 1 趟即可看到各階段分析</div>
+          </div>
+          <p id="bottleneck-tip" class="text-xs text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 rounded-xl p-3 leading-relaxed">
+            提示：啟用四段計時後，依序在完成 Cross、F2L、OLL、PLL 時按一下，系統會自動指出最值得優先練習的階段。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 2. Cross 與 F2L 訓練專區                                   -->
+    <!-- ========================================================== -->
+    <section id="cfop-section" class="scroll-mt-20 space-y-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Section 02 · Cross &amp; F2L</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">Cross 底十字與 F2L 前兩層訓練</h2>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
+          速解能否穩定突破 30 秒甚至 15 秒，關鍵在於低步數 Cross、減少轉向（Rotation）與連貫的 F2L 配對。
+        </p>
+      </div>
+
+      <!-- Cross 與速解核心觀念 -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-2">
+          <div class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 inline-block">
+            Cross 底十字
+          </div>
+          <h3 class="font-bold text-base">15 秒觀察與 8 步內完成</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            習慣將底十字放在底部（黃色或白色朝下）完成，觀察期先記住 2～4 顆邊塊的相對位置與入槽順序，避免一顆一顆盲目尋找。
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-2">
+          <div class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 inline-block">
+            指法與 Regrip
+          </div>
+          <h3 class="font-bold text-base">食指撥動與減少整手換握</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            善用右手食指推 <code class="font-mono">U</code>、左手食指推 <code class="font-mono">U'</code>，雙手拇指穩固中層，減少頻繁把整顆方塊抓起來重新握持的停頓。
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-2">
+          <div class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 inline-block">
+            F2L 連貫性
+          </div>
+          <h3 class="font-bold text-base">先看懂配對邏輯，再背常用公式</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            F2L（First Two Layers）是把「角塊＋對應邊塊」組成一對後一起放入底層四個槽位。轉動時放慢手速去觀察下一組目標塊，比死命快轉更省時間。
+          </p>
+        </div>
+      </div>
+
+      <!-- 常見 F2L 情境卡片 -->
+      <div class="space-y-3">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">常見 F2L 情境範例（點擊可載入 3D 播放器試轉）</h3>
+        <div id="f2l-cases-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 2.5 豪華版：F2L 隨機抽題訓練器與每日速解課表                 -->
+    <!-- ========================================================== -->
+    <section id="drill-section" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Deluxe Drill · Random F2L &amp; Daily Routine</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">F2L 隨機抽題與每日速解課表</h2>
+        </div>
+        <span id="daily-routine-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">
+          今日課表進度：0 / 4 項完成
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- F2L 隨機抽題卡 -->
+        <div class="lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 flex flex-col justify-between space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300">
+              F2L 情境隨機抽題
+            </span>
+            <div class="flex items-center gap-2">
+              <button id="draw-f2l-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                🎲 隨機抽一組 F2L
+              </button>
+              <button id="load-drawn-f2l-btn" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition">
+                載入 3D 試轉
+              </button>
+            </div>
+          </div>
+
+          <div id="drawn-f2l-card" class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 p-4 space-y-2">
+            <div class="text-sm font-bold text-slate-900 dark:text-white">點擊「隨機抽一組 F2L」開始針對性配對練習</div>
+            <p class="text-xs text-slate-600 dark:text-slate-400">可將抽到的情境直接送進上方 3D 播放器逐步拆解。</p>
+          </div>
+        </div>
+
+        <!-- 每日速解訓練清單 -->
+        <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">今日速解訓練清單（約 15–20 分鐘）</h3>
+            <button id="reset-routine-btn" type="button" class="text-xs font-semibold text-slate-500 hover:text-indigo-600">
+              重設勾選
+            </button>
+          </div>
+          <div id="daily-routine-list" class="space-y-2.5 text-xs sm:text-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 3. 2-Look OLL / 完整 OLL / 完整 PLL 公式庫               -->
+    <!-- ========================================================== -->
+    <section id="algorithms-section" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Section 03 · OLL &amp; PLL Algorithms + Quiz</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">OLL / PLL 公式庫、熟練度追蹤與辨認測驗</h2>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
+            可標記每條公式的熟練狀態，或開啟「頂層圖形辨認測驗」隨機抽考名稱與對應公式。
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-wrap">
+          <button id="toggle-quiz-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition shadow-xs">
+            🎯 開啟辨認小測驗
+          </button>
+          <div class="inline-flex rounded-xl bg-slate-200/80 dark:bg-slate-800 p-1">
+            <button type="button" data-alg-tab="2look-oll" class="alg-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">
+              2-Look OLL
+            </button>
+            <button type="button" data-alg-tab="full-oll" class="alg-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 transition">
+              完整 OLL
+            </button>
+            <button type="button" data-alg-tab="pll" class="alg-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 transition">
+              完整 PLL
+            </button>
+          </div>
+          <select id="mastery-filter-select" aria-label="依熟練度篩選" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+            <option value="all">全部熟練度</option>
+            <option value="mastered">已熟練</option>
+            <option value="learning">練習中</option>
+            <option value="weak">需加強</option>
+          </select>
+          <input
+            id="alg-search-input"
+            type="search"
+            placeholder="搜尋名稱、公式或特徵..."
+            class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-52"
+          />
+        </div>
+      </div>
+
+      <!-- 豪華版：OLL/PLL 頂層辨認測驗面板 -->
+      <div id="quiz-panel" class="hidden rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-slate-900 dark:to-slate-800 border-2 border-amber-300 dark:border-amber-700/70 p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-amber-500 text-white text-xs font-bold">辨認測驗模式</span>
+            <span id="quiz-score-badge" class="text-xs font-bold text-slate-700 dark:text-slate-200">答對：0 / 0 題</span>
+          </div>
+          <button id="next-quiz-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition">
+            下一題 →
+          </button>
+        </div>
+        <div id="quiz-body" class="flex flex-col md:flex-row items-center gap-5"></div>
+      </div>
+
+      <div id="alg-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 4. 速解教學網站與學習管道索引（含免費工具與付費課程）      -->
+    <!-- ========================================================== -->
+    <section id="resources-section" class="scroll-mt-20 space-y-6">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Section 04 · Learning Hubs &amp; Paid Courses</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1">速解教學網站與學習管道索引</h2>
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
+            精選免費自學教學、公式庫、計時工具，以及實體班／營隊、一對一家教與線上課程等學習管道（費用以各機構最新公告為準）。
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-wrap">
+          <div id="resource-filter-bar" class="flex flex-wrap gap-1.5">
+            <button type="button" data-res-cat="all" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">
+              全部
+            </button>
+            <button type="button" data-res-cat="tutorial" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+              免費教學
+            </button>
+            <button type="button" data-res-cat="algs" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+              公式庫
+            </button>
+            <button type="button" data-res-cat="timer" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+              計時與模擬
+            </button>
+            <button type="button" data-res-cat="paid" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-400/50 transition">
+              付費課程
+            </button>
+            <button type="button" data-res-cat="onsite" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+              實體／營隊
+            </button>
+            <button type="button" data-res-cat="tutor" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+              一對一／揪團
+            </button>
+            <button type="button" data-res-cat="online-course" class="res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition">
+              線上／視訊
+            </button>
+          </div>
+          <input
+            id="resource-search-input"
+            type="search"
+            placeholder="搜尋網站、課程、家教或費用..."
+            class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-56"
+          />
+        </div>
+      </div>
+
+      <div id="resources-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 mt-16 py-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+    <div class="max-w-7xl mx-auto px-4 space-y-1">
+      <p>CFOP 魔術方塊速解訓練台（豪華版）— 3D 模擬器、分段計時、走勢分析、熟練度追蹤、辨認測驗與學習資源索引</p>
+      <p class="text-xs text-slate-400">計時成績、熟練度與每日課表皆儲存於您的瀏覽器本機（localStorage）。</p>
+    </div>
+  </footer>
+
+  <!-- 提示訊息 Toast -->
+  <div
+    id="toast-msg"
+    class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-lg"
+  ></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 0. 主題切換與 Toast 輔助
+      // =========================================================================
+      const htmlEl = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const themeLabel = document.getElementById('theme-label');
+      const toastEl = document.getElementById('toast-msg');
+      let toastTimer = null;
+
+      function showToast(message) {
+        if (!toastEl) return;
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      function applyTheme(isDark) {
+        if (isDark) {
+          htmlEl.classList.add('dark');
+          if (themeLabel) themeLabel.textContent = '淺色模式';
+        } else {
+          htmlEl.classList.remove('dark');
+          if (themeLabel) themeLabel.textContent = '深色模式';
+        }
+      }
+
+      try {
+        const savedTheme = localStorage.getItem('cfop_theme');
+        if (savedTheme === 'dark') {
+          applyTheme(true);
+        } else if (savedTheme === 'light') {
+          applyTheme(false);
+        } else {
+          applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        }
+      } catch (err) {
+        applyTheme(false);
+      }
+
+      themeBtn?.addEventListener('click', () => {
+        const nextDark = !htmlEl.classList.contains('dark');
+        applyTheme(nextDark);
+        try {
+          localStorage.setItem('cfop_theme', nextDark ? 'dark' : 'light');
+        } catch (err) {
+          // 忽略儲存限制
+        }
+      });
+
+      // =========================================================================
+      // 1A. CSS 3D 27 塊魔術方塊引擎與逐步播放器
+      // =========================================================================
+      const STEP_PX = 58;
+      const cameraEl = document.getElementById('cube-camera');
+      const sceneEl = document.getElementById('cube-scene');
+
+      let camRotX = -26;
+      let camRotY = 36;
+
+      function updateCameraTransform() {
+        if (!cameraEl) return;
+        cameraEl.style.transform = `rotateX(${camRotX}deg) rotateY(${camRotY}deg)`;
+      }
+
+      let isDraggingScene = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+
+      sceneEl?.addEventListener('pointerdown', (e) => {
+        isDraggingScene = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        sceneEl.setPointerCapture?.(e.pointerId);
+      });
+
+      sceneEl?.addEventListener('pointermove', (e) => {
+        if (!isDraggingScene) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        camRotY += dx * 0.45;
+        camRotX -= dy * 0.45;
+        camRotX = Math.max(-88, Math.min(88, camRotX));
+        updateCameraTransform();
+      });
+
+      const stopSceneDrag = () => {
+        isDraggingScene = false;
+      };
+      sceneEl?.addEventListener('pointerup', stopSceneDrag);
+      sceneEl?.addEventListener('pointercancel', stopSceneDrag);
+
+      document.querySelectorAll('.view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const v = btn.getAttribute('data-view');
+          if (v === 'iso') {
+            camRotX = -26;
+            camRotY = 36;
+          } else if (v === 'top') {
+            camRotX = -82;
+            camRotY = 0;
+          } else if (v === 'front') {
+            camRotX = 0;
+            camRotY = 0;
+          } else if (v === 'right') {
+            camRotX = -10;
+            camRotY = -88;
+          }
+          updateCameraTransform();
+          document.querySelectorAll('.view-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white'
+              : 'view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+          });
+        });
+      });
+
+      const cubeStyleSelect = document.getElementById('cube-style-select');
+      cubeStyleSelect?.addEventListener('change', () => {
+        document.body.classList.remove('theme-classic-sticker', 'theme-high-contrast', 'theme-pastel');
+        const val = cubeStyleSelect.value;
+        if (val && val !== 'default') {
+          document.body.classList.add(val);
+        }
+        showToast('已切換魔術方塊外觀風格');
+      });
+
+      let cubies = [];
+
+      function createSolvedCubies() {
+        const list = [];
+        for (let x = -1; x <= 1; x++) {
+          for (let y = -1; y <= 1; y++) {
+            for (let z = -1; z <= 1; z++) {
+              list.push({
+                x,
+                y,
+                z,
+                faces: {
+                  U: y === -1 ? 'W' : 'X',
+                  D: y === 1 ? 'Y' : 'X',
+                  F: z === 1 ? 'G' : 'X',
+                  B: z === -1 ? 'B' : 'X',
+                  R: x === 1 ? 'R' : 'X',
+                  L: x === -1 ? 'O' : 'X'
+                }
+              });
+            }
+          }
+        }
+        return list;
+      }
+
+      function rotateCubieFaces(faces, axis, dir) {
+        const f = { ...faces };
+        if (axis === 'y') {
+          if (dir === 1) {
+            return { ...f, F: faces.R, R: faces.B, B: faces.L, L: faces.F };
+          } else {
+            return { ...f, F: faces.L, L: faces.B, B: faces.R, R: faces.F };
+          }
+        }
+        if (axis === 'x') {
+          if (dir === 1) {
+            return { ...f, U: faces.F, F: faces.D, D: faces.B, B: faces.U };
+          } else {
+            return { ...f, U: faces.B, B: faces.D, D: faces.F, F: faces.U };
+          }
+        }
+        if (axis === 'z') {
+          if (dir === 1) {
+            return { ...f, U: faces.L, R: faces.U, D: faces.R, L: faces.D };
+          } else {
+            return { ...f, U: faces.R, L: faces.U, D: faces.L, R: faces.D };
+          }
+        }
+        return f;
+      }
+
+      function applyQuarterTurnToCubies(list, baseFace, quarterDir) {
+        let axis = 'y';
+        let layerFilter = (c) => c.y === -1;
+        let geomSign = 1;
+
+        if (baseFace === 'U') {
+          axis = 'y';
+          layerFilter = (c) => c.y === -1;
+          geomSign = -quarterDir;
+        } else if (baseFace === 'D') {
+          axis = 'y';
+          layerFilter = (c) => c.y === 1;
+          geomSign = quarterDir;
+        } else if (baseFace === 'R') {
+          axis = 'x';
+          layerFilter = (c) => c.x === 1;
+          geomSign = quarterDir;
+        } else if (baseFace === 'L') {
+          axis = 'x';
+          layerFilter = (c) => c.x === -1;
+          geomSign = -quarterDir;
+        } else if (baseFace === 'F') {
+          axis = 'z';
+          layerFilter = (c) => c.z === 1;
+          geomSign = quarterDir;
+        } else if (baseFace === 'B') {
+          axis = 'z';
+          layerFilter = (c) => c.z === -1;
+          geomSign = -quarterDir;
+        }
+
+        return list.map((c) => {
+          if (!layerFilter(c)) return c;
+          let nx = c.x;
+          let ny = c.y;
+          let nz = c.z;
+          if (axis === 'y') {
+            if (geomSign === 1) {
+              nx = -c.z;
+              nz = c.x;
+            } else {
+              nx = c.z;
+              nz = -c.x;
+            }
+          } else if (axis === 'x') {
+            if (geomSign === 1) {
+              ny = c.z;
+              nz = -c.y;
+            } else {
+              ny = -c.z;
+              nz = c.y;
+            }
+          } else if (axis === 'z') {
+            if (geomSign === 1) {
+              nx = c.y;
+              ny = -c.x;
+            } else {
+              nx = -c.y;
+              ny = c.x;
+            }
+          }
+          return {
+            x: nx,
+            y: ny,
+            z: nz,
+            faces: rotateCubieFaces(c.faces, axis, geomSign)
+          };
+        });
+      }
+
+      function applyMoveTokenToCubies(list, token) {
+        if (!token) return list;
+        const face = token[0];
+        const mod = token.slice(1);
+        const turns = mod === '2' ? 2 : 1;
+        const dir = mod === "'" ? -1 : 1;
+        let next = list;
+        for (let i = 0; i < turns; i++) {
+          next = applyQuarterTurnToCubies(next, face, dir);
+        }
+        return next;
+      }
+
+      function renderCubiesToDOM() {
+        if (!cameraEl) return;
+        cameraEl.innerHTML = '';
+        const half = STEP_PX * 0.5;
+
+        cubies.forEach((c) => {
+          const cubieDiv = document.createElement('div');
+          cubieDiv.className = 'cubie';
+          const tx = c.x * STEP_PX;
+          const ty = c.y * STEP_PX;
+          const tz = c.z * STEP_PX;
+          cubieDiv.style.transform = `translate3d(${tx}px, ${ty}px, ${tz}px)`;
+
+          const faceDefs = [
+            { key: 'F', transform: `translateZ(${half}px)` },
+            { key: 'B', transform: `rotateY(180deg) translateZ(${half}px)` },
+            { key: 'R', transform: `rotateY(90deg) translateZ(${half}px)` },
+            { key: 'L', transform: `rotateY(-90deg) translateZ(${half}px)` },
+            { key: 'U', transform: `rotateX(90deg) translateZ(${half}px)` },
+            { key: 'D', transform: `rotateX(-90deg) translateZ(${half}px)` }
+          ];
+
+          faceDefs.forEach((fd) => {
+            const faceDiv = document.createElement('div');
+            faceDiv.className = 'cubie-face';
+            faceDiv.style.transform = fd.transform;
+
+            const stickerDiv = document.createElement('div');
+            const colorCode = c.faces[fd.key] || 'X';
+            stickerDiv.className = `sticker sticker-${colorCode}`;
+
+            faceDiv.appendChild(stickerDiv);
+            cubieDiv.appendChild(faceDiv);
+          });
+
+          cameraEl.appendChild(cubieDiv);
+        });
+      }
+
+      function parseAlgorithmTokens(raw) {
+        if (!raw) return [];
+        const cleaned = raw.replace(/[()[\]]/g, ' ').trim();
+        if (!cleaned) return [];
+        return cleaned
+          .split(/\s+/)
+          .map((tok) => {
+            const m = tok.match(/^([UDLRFB])(['2])?$/i);
+            if (!m) return null;
+            return m[1].toUpperCase() + (m[2] || '');
+          })
+          .filter(Boolean);
+      }
+
+      function invertAlgorithm(raw) {
+        const tokens = parseAlgorithmTokens(raw);
+        return tokens
+          .slice()
+          .reverse()
+          .map((t) => {
+            const f = t[0];
+            const mod = t.slice(1);
+            if (mod === '2') return f + '2';
+            if (mod === "'") return f;
+            return f + "'";
+          })
+          .join(' ');
+      }
+
+      const seqInput = document.getElementById('seq-input');
+      const seqTokensView = document.getElementById('seq-tokens-view');
+      const stepCounterEl = document.getElementById('step-counter');
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const playSpeedSelect = document.getElementById('play-speed-select');
+
+      let baseCubiesForSeq = createSolvedCubies();
+      let seqTokens = [];
+      let currentStepIndex = 0;
+      let playIntervalId = null;
+
+      function isPlayingSequence() {
+        return playIntervalId !== null;
+      }
+
+      function stopSequencePlay() {
+        if (playIntervalId !== null) {
+          clearInterval(playIntervalId);
+          playIntervalId = null;
+        }
+        if (playPauseBtn) {
+          playPauseBtn.textContent = '▶ 自動播放';
+        }
+      }
+
+      function syncCubiesToStep() {
+        let state = baseCubiesForSeq.map((c) => ({
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          faces: { ...c.faces }
+        }));
+        for (let i = 0; i < currentStepIndex; i++) {
+          state = applyMoveTokenToCubies(state, seqTokens[i]);
+        }
+        cubies = state;
+        renderCubiesToDOM();
+        if (stepCounterEl) {
+          stepCounterEl.textContent = `${currentStepIndex} / ${seqTokens.length}`;
+        }
+        renderSequenceTokensUI();
+      }
+
+      function renderSequenceTokensUI() {
+        if (!seqTokensView) return;
+        seqTokensView.innerHTML = '';
+        if (seqTokens.length === 0) {
+          seqTokensView.innerHTML = '<span class="text-slate-400">尚未載入公式步驟</span>';
+          return;
+        }
+        seqTokens.forEach((tok, idx) => {
+          const badge = document.createElement('span');
+          const isCurrent = idx === currentStepIndex - 1;
+          const isDone = idx < currentStepIndex;
+          badge.textContent = tok;
+          badge.className = isCurrent
+            ? 'px-2 py-0.5 rounded-md bg-indigo-600 text-white font-bold ring-2 ring-indigo-300'
+            : isDone
+            ? 'px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold'
+            : 'px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300';
+          seqTokensView.appendChild(badge);
+        });
+      }
+
+      function loadSequenceFromInput(autoStart = false) {
+        stopSequencePlay();
+        const raw = seqInput ? seqInput.value : '';
+        seqTokens = parseAlgorithmTokens(raw);
+        baseCubiesForSeq = cubies.map((c) => ({
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          faces: { ...c.faces }
+        }));
+        currentStepIndex = 0;
+        syncCubiesToStep();
+        if (autoStart && seqTokens.length > 0) {
+          startSequencePlay();
+        }
+      }
+
+      function stepForwardOne() {
+        if (currentStepIndex < seqTokens.length) {
+          currentStepIndex++;
+          syncCubiesToStep();
+          return true;
+        }
+        return false;
+      }
+
+      function stepBackwardOne() {
+        if (currentStepIndex > 0) {
+          currentStepIndex--;
+          syncCubiesToStep();
+          return true;
+        }
+        return false;
+      }
+
+      function startSequencePlay() {
+        if (seqTokens.length === 0) {
+          loadSequenceFromInput(false);
+        }
+        if (seqTokens.length === 0) {
+          showToast('請先輸入有效的公式步驟');
+          return;
+        }
+        if (currentStepIndex >= seqTokens.length) {
+          currentStepIndex = 0;
+          syncCubiesToStep();
+        }
+        stopSequencePlay();
+        const delay = playSpeedSelect ? Number(playSpeedSelect.value) || 480 : 480;
+        if (playPauseBtn) playPauseBtn.textContent = '⏸ 暫停';
+        playIntervalId = setInterval(() => {
+          const moved = stepForwardOne();
+          if (!moved) {
+            stopSequencePlay();
+          }
+        }, delay);
+      }
+
+      document.getElementById('load-seq-btn')?.addEventListener('click', () => {
+        loadSequenceFromInput(false);
+        showToast(`已載入 ${seqTokens.length} 個步驟`);
+      });
+
+      document.getElementById('next-step-btn')?.addEventListener('click', () => {
+        stopSequencePlay();
+        if (!stepForwardOne()) {
+          showToast('已到達公式結尾');
+        }
+      });
+
+      document.getElementById('prev-step-btn')?.addEventListener('click', () => {
+        stopSequencePlay();
+        if (!stepBackwardOne()) {
+          showToast('已回到起點');
+        }
+      });
+
+      playPauseBtn?.addEventListener('click', () => {
+        if (isPlayingSequence()) {
+          stopSequencePlay();
+        } else {
+          startSequencePlay();
+        }
+      });
+
+      playSpeedSelect?.addEventListener('change', () => {
+        if (isPlayingSequence()) {
+          startSequencePlay();
+        }
+      });
+
+      const manualMovesBar = document.getElementById('manual-moves-bar');
+      const facesOrder = ['U', 'D', 'L', 'R', 'F', 'B'];
+      if (manualMovesBar) {
+        facesOrder.forEach((f) => {
+          const cwBtn = document.createElement('button');
+          cwBtn.type = 'button';
+          cwBtn.textContent = f;
+          cwBtn.className =
+            'py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition';
+          cwBtn.addEventListener('click', () => {
+            stopSequencePlay();
+            cubies = applyMoveTokenToCubies(cubies, f);
+            baseCubiesForSeq = cubies.map((c) => ({ x: c.x, y: c.y, z: c.z, faces: { ...c.faces } }));
+            seqTokens = [];
+            currentStepIndex = 0;
+            renderCubiesToDOM();
+            if (stepCounterEl) stepCounterEl.textContent = '0 / 0';
+            renderSequenceTokensUI();
+          });
+          manualMovesBar.appendChild(cwBtn);
+
+          const ccwBtn = document.createElement('button');
+          ccwBtn.type = 'button';
+          ccwBtn.textContent = f + "'";
+          ccwBtn.className =
+            'py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition';
+          ccwBtn.addEventListener('click', () => {
+            stopSequencePlay();
+            cubies = applyMoveTokenToCubies(cubies, f + "'");
+            baseCubiesForSeq = cubies.map((c) => ({ x: c.x, y: c.y, z: c.z, faces: { ...c.faces } }));
+            seqTokens = [];
+            currentStepIndex = 0;
+            renderCubiesToDOM();
+            if (stepCounterEl) stepCounterEl.textContent = '0 / 0';
+            renderSequenceTokensUI();
+          });
+          manualMovesBar.appendChild(ccwBtn);
+        });
+      }
+
+      function applyScrambleStringTo3D(scrambleStr) {
+        stopSequencePlay();
+        let state = createSolvedCubies();
+        const toks = parseAlgorithmTokens(scrambleStr);
+        toks.forEach((t) => {
+          state = applyMoveTokenToCubies(state, t);
+        });
+        cubies = state;
+        baseCubiesForSeq = cubies.map((c) => ({ x: c.x, y: c.y, z: c.z, faces: { ...c.faces } }));
+        seqTokens = [];
+        currentStepIndex = 0;
+        renderCubiesToDOM();
+        if (stepCounterEl) stepCounterEl.textContent = '0 / 0';
+        renderSequenceTokensUI();
+      }
+
+      document.getElementById('reset-3d-btn')?.addEventListener('click', () => {
+        stopSequencePlay();
+        cubies = createSolvedCubies();
+        baseCubiesForSeq = cubies.map((c) => ({ x: c.x, y: c.y, z: c.z, faces: { ...c.faces } }));
+        seqTokens = [];
+        currentStepIndex = 0;
+        renderCubiesToDOM();
+        if (stepCounterEl) stepCounterEl.textContent = '0 / 0';
+        renderSequenceTokensUI();
+        showToast('已還原為已解狀態');
+      });
+
+      cubies = createSolvedCubies();
+      updateCameraTransform();
+      renderCubiesToDOM();
+      loadSequenceFromInput(false);
+
+      // =========================================================================
+      // 1B. WCA 觀察倒數、打亂產生器與 Ao5/Ao12 計時器（支援四段計時與趨勢圖）
+      // =========================================================================
+      const HISTORY_KEY = 'cfop_timer_history_v2';
+      const GOAL_KEY = 'cfop_goal_sec_v1';
+      const timerScrambleText = document.getElementById('timer-scramble-text');
+      const timerPad = document.getElementById('timer-pad');
+      const timerPhaseLabel = document.getElementById('timer-phase-label');
+      const timerDisplay = document.getElementById('timer-display');
+      const timerSubHint = document.getElementById('timer-sub-hint');
+      const inspectionToggle = document.getElementById('inspection-toggle');
+      const soundToggle = document.getElementById('sound-toggle');
+      const splitModeToggle = document.getElementById('split-mode-toggle');
+      const splitProgressBar = document.getElementById('split-progress-bar');
+      const historyListEl = document.getElementById('history-list');
+      const historyCountEl = document.getElementById('history-count');
+      const statBestEl = document.getElementById('stat-best');
+      const statAo5El = document.getElementById('stat-ao5');
+      const statAo12El = document.getElementById('stat-ao12');
+      const goalSecInput = document.getElementById('goal-sec-input');
+      const goalGapBadge = document.getElementById('goal-gap-badge');
+      const trendChartContainer = document.getElementById('trend-chart-container');
+      const splitStatsBars = document.getElementById('split-stats-bars');
+      const bottleneckTip = document.getElementById('bottleneck-tip');
+
+      const SPLIT_NAMES = ['Cross', 'F2L', 'OLL', 'PLL'];
+      let currentScramble = '';
+      let solves = [];
+
+      let timerState = 'idle';
+      let inspectStartMs = 0;
+      let inspectRafId = null;
+      let runStartMs = 0;
+      let lastSplitMarkMs = 0;
+      let currentSplits = [];
+      let runRafId = null;
+      let spaceHolding = false;
+      let holdReadyTimeout = null;
+      let spaceReadyForRun = false;
+      let lastBeepSec = 99;
+
+      let audioCtx = null;
+      function playBeep(freq = 880, durationMs = 90) {
+        if (!soundToggle || !soundToggle.checked) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + durationMs / 1000);
+        } catch (err) {
+          // 忽略音效例外
+        }
+      }
+
+      function generateWcaScramble(length = 20) {
+        const axes = [
+          ['U', 'D'],
+          ['L', 'R'],
+          ['F', 'B']
+        ];
+        const suffixes = ['', "'", '2'];
+        const moves = [];
+        let prevAxis = -1;
+        let prevFaceInAxis = '';
+
+        while (moves.length < length) {
+          const axisIdx = Math.floor(Math.random() * 3);
+          const pair = axes[axisIdx];
+          const face = pair[Math.floor(Math.random() * 2)];
+
+          if (axisIdx === prevAxis && face === prevFaceInAxis) {
+            continue;
+          }
+          const suf = suffixes[Math.floor(Math.random() * suffixes.length)];
+          moves.push(face + suf);
+          prevAxis = axisIdx;
+          prevFaceInAxis = face;
+        }
+        return moves.join(' ');
+      }
+
+      function setNewScramble() {
+        currentScramble = generateWcaScramble(20);
+        if (timerScrambleText) {
+          timerScrambleText.textContent = currentScramble;
+        }
+      }
+
+      document.getElementById('new-scramble-btn')?.addEventListener('click', () => {
+        setNewScramble();
+        showToast('已產生新的打亂公式');
+      });
+
+      document.getElementById('scramble-3d-btn')?.addEventListener('click', () => {
+        setNewScramble();
+        applyScrambleStringTo3D(currentScramble);
+        showToast('已打亂並同步至打亂區');
+      });
+
+      document.getElementById('apply-scramble-3d-btn')?.addEventListener('click', () => {
+        if (!currentScramble) setNewScramble();
+        applyScrambleStringTo3D(currentScramble);
+        showToast('已將打亂套用至 3D 方塊');
+      });
+
+      function formatMs(ms) {
+        const totalSec = Math.max(0, ms) / 1000;
+        if (totalSec >= 60) {
+          const mins = Math.floor(totalSec / 60);
+          const rem = (totalSec % 60).toFixed(2).padStart(5, '0');
+          return `${mins}:${rem}`;
+        }
+        return totalSec.toFixed(2);
+      }
+
+      function calcAverageOf(valuesMs, n) {
+        if (valuesMs.length < n) return null;
+        const slice = valuesMs.slice(0, n);
+        const sorted = slice.slice().sort((a, b) => a - b);
+        const trimmed = sorted.slice(1, n - 1);
+        const sum = trimmed.reduce((acc, v) => acc + v, 0);
+        return sum / trimmed.length;
+      }
+
+      function loadSolves() {
+        try {
+          const raw = localStorage.getItem(HISTORY_KEY) || localStorage.getItem('cfop_timer_history_v1');
+          const parsed = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(parsed)) {
+            solves = [];
+            return;
+          }
+          solves = parsed
+            .map((item) => {
+              if (typeof item === 'number' && item > 0) return { ms: item };
+              if (item && typeof item.ms === 'number' && item.ms > 0) {
+                return {
+                  ms: item.ms,
+                  splits: Array.isArray(item.splits) && item.splits.length === 4 ? item.splits : undefined
+                };
+              }
+              return null;
+            })
+            .filter(Boolean);
+        } catch (err) {
+          solves = [];
+        }
+      }
+
+      function saveSolves() {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(solves));
+        } catch (err) {
+          // 忽略儲存限制
+        }
+      }
+
+      function renderDeluxeAnalytics() {
+        const msList = solves.map((s) => s.ms);
+        const goalSec = goalSecInput ? Math.max(3, Number(goalSecInput.value) || 20) : 20;
+
+        if (goalGapBadge) {
+          const ao5 = calcAverageOf(msList, 5);
+          if (ao5 === null) {
+            goalGapBadge.textContent = `目標：${goalSec.toFixed(1)}s（累積 5 筆評估差距）`;
+          } else {
+            const ao5Sec = ao5 / 1000;
+            const diff = ao5Sec - goalSec;
+            if (diff <= 0) {
+              goalGapBadge.textContent = `已達成 Sub-${goalSec.toFixed(1)}s 目標！（Ao5: ${ao5Sec.toFixed(2)}s）`;
+            } else {
+              goalGapBadge.textContent = `距離 Sub-${goalSec.toFixed(1)}s 還差 ${diff.toFixed(2)}s`;
+            }
+          }
+        }
+
+        if (trendChartContainer) {
+          if (msList.length < 2) {
+            trendChartContainer.innerHTML = '<span class="text-xs text-slate-400">完成至少 2 趟計時後將自動繪製秒數趨勢圖</span>';
+          } else {
+            const recent = msList.slice(0, 20).reverse().map((m) => m / 1000);
+            const w = 520;
+            const h = 150;
+            const padX = 28;
+            const padY = 18;
+            const allVals = [...recent, goalSec];
+            const minV = Math.max(0, Math.min(...allVals) * 0.9);
+            const maxV = Math.max(...allVals) * 1.08;
+            const span = Math.max(1, maxV - minV);
+
+            const toX = (i) => padX + (i / (recent.length - 1)) * (w - padX * 2);
+            const toY = (v) => h - padY - ((v - minV) / span) * (h - padY * 2);
+
+            const pts = recent.map((v, i) => `${toX(i).toFixed(1)},${toY(v).toFixed(1)}`).join(' ');
+            const goalY = toY(goalSec).toFixed(1);
+            const dots = recent
+              .map(
+                (v, i) =>
+                  `<circle cx="${toX(i).toFixed(1)}" cy="${toY(v).toFixed(1)}" r="3.6" fill="#6366f1"><title>#${i + 1}: ${v.toFixed(2)}s</title></circle>`
+              )
+              .join('');
+
+            trendChartContainer.innerHTML = `
+              <svg viewBox="0 0 ${w} ${h}" class="w-full h-full overflow-visible">
+                <line x1="${padX}" y1="${goalY}" x2="${w - padX}" y2="${goalY}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 4" />
+                <text x="${w - padX}" y="${Math.max(12, Number(goalY) - 4)}" text-anchor="end" fill="#10b981" font-size="10" font-weight="bold">目標 ${goalSec}s</text>
+                <polyline fill="none" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+                ${dots}
+              </svg>
+            `;
+          }
+        }
+
+        const splitSolves = solves.filter((s) => Array.isArray(s.splits) && s.splits.length === 4);
+        if (splitStatsBars && bottleneckTip) {
+          if (splitSolves.length === 0) {
+            splitStatsBars.innerHTML = '<div class="text-slate-400 py-6 text-center">尚無四段計時資料</div>';
+          } else {
+            const sums = [0, 0, 0, 0];
+            splitSolves.forEach((s) => {
+              for (let i = 0; i < 4; i++) sums[i] += s.splits[i];
+            });
+            const avgs = sums.map((v) => v / splitSolves.length);
+            const total = avgs.reduce((a, b) => a + b, 0) || 1;
+            const idealRatios = [0.12, 0.5, 0.17, 0.21];
+            const barColors = ['bg-sky-500', 'bg-indigo-500', 'bg-amber-500', 'bg-emerald-500'];
+
+            let worstIdx = 0;
+            let worstExcess = -Infinity;
+            splitStatsBars.innerHTML = avgs
+              .map((avgMs, idx) => {
+                const pct = (avgMs / total) * 100;
+                const excess = avgMs / total - idealRatios[idx];
+                if (excess > worstExcess) {
+                  worstExcess = excess;
+                  worstIdx = idx;
+                }
+                return `
+                  <div class="space-y-1">
+                    <div class="flex justify-between font-mono font-semibold">
+                      <span>${SPLIT_NAMES[idx]}（參考佔比 ${Math.round(idealRatios[idx] * 100)}%）</span>
+                      <span>${formatMs(avgMs)}s (${pct.toFixed(0)}%)</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div class="h-full ${barColors[idx]} rounded-full" style="width:${Math.min(100, pct).toFixed(1)}%"></div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            const adviceMap = [
+              'Cross 佔比較高：建議在 15 秒觀察期先規劃好至少 3 顆底邊塊入槽路線。',
+              'F2L 佔比較高：放慢手速練習無停頓尋找下一組配對（Lookahead）。',
+              'OLL 佔比較高：可先熟練 2-Look OLL 7 條基礎公式並減少頂面辨認猶豫。',
+              'PLL 佔比較高：建議利用下方「辨認小測驗」強化車頭燈與三邊循環判斷。'
+            ];
+            bottleneckTip.textContent = `診斷建議（基於 ${splitSolves.length} 趟四段紀錄）：${adviceMap[worstIdx]}`;
+          }
+        }
+      }
+
+      function renderStatsAndHistory() {
+        if (historyCountEl) historyCountEl.textContent = String(solves.length);
+        const msList = solves.map((s) => s.ms);
+
+        if (msList.length === 0) {
+          if (statBestEl) statBestEl.textContent = '--.--';
+          if (statAo5El) statAo5El.textContent = '--.--';
+          if (statAo12El) statAo12El.textContent = '--.--';
+          if (historyListEl) {
+            historyListEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">尚無計時紀錄，快來試一趟吧！</div>';
+          }
+          renderDeluxeAnalytics();
+          return;
+        }
+
+        const bestVal = Math.min(...msList);
+        const ao5Val = calcAverageOf(msList, 5);
+        const ao12Val = calcAverageOf(msList, 12);
+
+        if (statBestEl) statBestEl.textContent = formatMs(bestVal);
+        if (statAo5El) statAo5El.textContent = ao5Val !== null ? formatMs(ao5Val) : '--.--';
+        if (statAo12El) statAo12El.textContent = ao12Val !== null ? formatMs(ao12Val) : '--.--';
+
+        if (historyListEl) {
+          historyListEl.innerHTML = '';
+          solves.forEach((item, idx) => {
+            const num = solves.length - idx;
+            const splitBadge = item.splits
+              ? `<span class="text-[10px] font-mono text-indigo-600 dark:text-indigo-400">[${item.splits.map((s) => (s / 1000).toFixed(1)).join('/')}]</span>`
+              : '';
+            const row = document.createElement('div');
+            row.className =
+              'flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 text-xs gap-2';
+            row.innerHTML = `
+              <span class="text-slate-500 dark:text-slate-400 font-mono">#${num}</span>
+              <span class="font-mono font-bold text-slate-900 dark:text-white">${formatMs(item.ms)}s ${splitBadge}</span>
+              <button type="button" data-del-idx="${idx}" class="del-solve-btn text-rose-500 hover:text-rose-700 font-semibold px-1.5">✕</button>
+            `;
+            historyListEl.appendChild(row);
+          });
+
+          historyListEl.querySelectorAll('.del-solve-btn').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const idx = Number(btn.getAttribute('data-del-idx'));
+              if (!Number.isNaN(idx) && idx >= 0 && idx < solves.length) {
+                solves.splice(idx, 1);
+                saveSolves();
+                renderStatsAndHistory();
+              }
+            });
+          });
+        }
+        renderDeluxeAnalytics();
+      }
+
+      function styleTimerPad(mode) {
+        if (!timerPad) return;
+        timerPad.classList.remove(
+          'border-emerald-500',
+          'bg-emerald-50',
+          'dark:bg-emerald-950/40',
+          'border-amber-500',
+          'bg-amber-50',
+          'dark:bg-amber-950/40',
+          'border-indigo-500',
+          'bg-indigo-50',
+          'dark:bg-indigo-950/40'
+        );
+        if (mode === 'ready') {
+          timerPad.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/40');
+          if (timerDisplay) timerDisplay.className = 'font-mono text-4xl sm:text-5xl font-black tracking-tight text-emerald-600 dark:text-emerald-400';
+        } else if (mode === 'inspecting') {
+          timerPad.classList.add('border-amber-500', 'bg-amber-50', 'dark:bg-amber-950/40');
+          if (timerDisplay) timerDisplay.className = 'font-mono text-4xl sm:text-5xl font-black tracking-tight text-amber-600 dark:text-amber-400';
+        } else if (mode === 'running') {
+          timerPad.classList.add('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-950/40');
+          if (timerDisplay) timerDisplay.className = 'font-mono text-4xl sm:text-5xl font-black tracking-tight text-indigo-600 dark:text-indigo-400';
+        } else {
+          if (timerDisplay) timerDisplay.className = 'font-mono text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white';
+        }
+      }
+
+      function stopAllTimerLoops() {
+        if (inspectRafId !== null) {
+          cancelAnimationFrame(inspectRafId);
+          inspectRafId = null;
+        }
+        if (runRafId !== null) {
+          cancelAnimationFrame(runRafId);
+          runRafId = null;
+        }
+        if (holdReadyTimeout !== null) {
+          clearTimeout(holdReadyTimeout);
+          holdReadyTimeout = null;
+        }
+      }
+
+      function updateSplitPillsUI() {
+        if (!splitProgressBar) return;
+        const useSplit = splitModeToggle ? splitModeToggle.checked : false;
+        splitProgressBar.classList.toggle('hidden', !useSplit);
+        if (!useSplit) return;
+        splitProgressBar.querySelectorAll('.split-pill').forEach((pill, i) => {
+          const valEl = pill.querySelector('.split-val');
+          if (!valEl) return;
+          if (i < currentSplits.length) {
+            valEl.textContent = `${(currentSplits[i] / 1000).toFixed(2)}s`;
+            pill.classList.add('border-indigo-500');
+          } else if (i === currentSplits.length && timerState === 'running') {
+            valEl.textContent = '進行中';
+            pill.classList.add('border-amber-400');
+          } else {
+            valEl.textContent = '--';
+            pill.classList.remove('border-indigo-500', 'border-amber-400');
+          }
+        });
+      }
+
+      splitModeToggle?.addEventListener('change', () => {
+        currentSplits = [];
+        updateSplitPillsUI();
+      });
+
+      function beginActualRun() {
+        stopAllTimerLoops();
+        timerState = 'running';
+        runStartMs = performance.now();
+        lastSplitMarkMs = runStartMs;
+        currentSplits = [];
+        styleTimerPad('running');
+        updateSplitPillsUI();
+        const useSplit = splitModeToggle ? splitModeToggle.checked : false;
+        if (timerPhaseLabel) {
+          timerPhaseLabel.textContent = useSplit
+            ? '四段計時 [1/4 Cross]：完成底十字時按一下分段'
+            : '計時進行中！按任意鍵或點擊停止';
+        }
+        playBeep(1046, 110);
+
+        const tickRun = (now) => {
+          if (timerState !== 'running') return;
+          if (timerDisplay) {
+            timerDisplay.textContent = formatMs(now - runStartMs);
+          }
+          runRafId = requestAnimationFrame(tickRun);
+        };
+        runRafId = requestAnimationFrame(tickRun);
+      }
+
+      function finishActualRun() {
+        if (timerState !== 'running') return;
+        const now = performance.now();
+        const useSplit = splitModeToggle ? splitModeToggle.checked : false;
+
+        if (useSplit && currentSplits.length < 3) {
+          const segMs = Math.max(10, now - lastSplitMarkMs);
+          currentSplits.push(segMs);
+          lastSplitMarkMs = now;
+          playBeep(880, 65);
+          updateSplitPillsUI();
+          const nextIdx = currentSplits.length;
+          if (timerPhaseLabel) {
+            timerPhaseLabel.textContent = `四段計時 [${nextIdx + 1}/4 ${SPLIT_NAMES[nextIdx]}]：完成本段時按一下`;
+          }
+          return;
+        }
+
+        if (useSplit && currentSplits.length === 3) {
+          currentSplits.push(Math.max(10, now - lastSplitMarkMs));
+        }
+
+        const finalMs = Math.max(10, now - runStartMs);
+        stopAllTimerLoops();
+        timerState = 'idle';
+        spaceReadyForRun = false;
+        styleTimerPad('idle');
+        updateSplitPillsUI();
+        if (timerDisplay) timerDisplay.textContent = formatMs(finalMs);
+        if (timerPhaseLabel) timerPhaseLabel.textContent = '完成！按住 [空白鍵] 或 [點擊] 準備下一趟';
+        playBeep(660, 100);
+
+        solves.unshift({
+          ms: finalMs,
+          splits: useSplit && currentSplits.length === 4 ? [...currentSplits] : undefined
+        });
+        saveSolves();
+        renderStatsAndHistory();
+        setNewScramble();
+      }
+
+      function startInspectionCountdown() {
+        stopAllTimerLoops();
+        timerState = 'inspecting';
+        inspectStartMs = performance.now();
+        lastBeepSec = 99;
+        styleTimerPad('inspecting');
+        if (timerPhaseLabel) {
+          timerPhaseLabel.textContent = 'WCA 觀察中（15s）— 按住 [空白鍵] 或 [點擊] 準備起錶';
+        }
+
+        const tickInspect = (now) => {
+          if (timerState !== 'inspecting') return;
+          const elapsedSec = (now - inspectStartMs) / 1000;
+          const remain = Math.max(0, 15 - elapsedSec);
+          if (timerDisplay) {
+            timerDisplay.textContent = remain > 0 ? remain.toFixed(1) : '+2';
+          }
+          const wholeSec = Math.ceil(remain);
+          if (wholeSec !== lastBeepSec && (wholeSec === 7 || wholeSec === 3)) {
+            lastBeepSec = wholeSec;
+            playBeep(740, 70);
+          }
+          if (elapsedSec >= 17.5) {
+            beginActualRun();
+            return;
+          }
+          inspectRafId = requestAnimationFrame(tickInspect);
+        };
+        inspectRafId = requestAnimationFrame(tickInspect);
+      }
+
+      function armReadyState() {
+        timerState = 'ready';
+        styleTimerPad('ready');
+        if (timerDisplay) timerDisplay.textContent = '00.00';
+        if (timerPhaseLabel) timerPhaseLabel.textContent = 'READY！放開即可開始計時';
+        playBeep(920, 50);
+      }
+
+      function handleHoldStart() {
+        if (timerState === 'running') {
+          finishActualRun();
+          return;
+        }
+        if (timerState === 'idle') {
+          if (inspectionToggle && inspectionToggle.checked) {
+            startInspectionCountdown();
+          } else {
+            holdReadyTimeout = setTimeout(() => {
+              spaceReadyForRun = true;
+              armReadyState();
+            }, 220);
+          }
+          return;
+        }
+        if (timerState === 'inspecting') {
+          holdReadyTimeout = setTimeout(() => {
+            spaceReadyForRun = true;
+            armReadyState();
+          }, 220);
+        }
+      }
+
+      function handleHoldRelease() {
+        if (timerState === 'running') return;
+        if (holdReadyTimeout !== null) {
+          clearTimeout(holdReadyTimeout);
+          holdReadyTimeout = null;
+        }
+        if (spaceReadyForRun && timerState === 'ready') {
+          spaceReadyForRun = false;
+          beginActualRun();
+        } else if (timerState === 'inspecting') {
+          spaceReadyForRun = false;
+          styleTimerPad('inspecting');
+          if (timerPhaseLabel) {
+            timerPhaseLabel.textContent = '觀察中 — 按住 [空白鍵] 或 [點擊] 變綠後放開起錶';
+          }
+        } else {
+          spaceReadyForRun = false;
+          styleTimerPad('idle');
+          if (timerPhaseLabel) {
+            timerPhaseLabel.textContent = '按住 [空白鍵] 或 [點擊此處] 準備開始';
+          }
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        if (isTyping) return;
+
+        if (timerState === 'running') {
+          e.preventDefault();
+          finishActualRun();
+          return;
+        }
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (!spaceHolding) {
+            spaceHolding = true;
+            handleHoldStart();
+          }
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space' && spaceHolding) {
+          e.preventDefault();
+          spaceHolding = false;
+          handleHoldRelease();
+        }
+      });
+
+      let padPointerHolding = false;
+      timerPad?.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (timerState === 'running') {
+          finishActualRun();
+          return;
+        }
+        padPointerHolding = true;
+        timerPad.setPointerCapture?.(e.pointerId);
+        handleHoldStart();
+      });
+
+      const releasePadPointer = (e) => {
+        if (!padPointerHolding) return;
+        e.preventDefault();
+        padPointerHolding = false;
+        handleHoldRelease();
+      };
+      timerPad?.addEventListener('pointerup', releasePadPointer);
+      timerPad?.addEventListener('pointercancel', releasePadPointer);
+
+      document.getElementById('clear-history-btn')?.addEventListener('click', () => {
+        solves = [];
+        currentSplits = [];
+        updateSplitPillsUI();
+        saveSolves();
+        renderStatsAndHistory();
+        showToast('已清空計時紀錄');
+      });
+
+      document.getElementById('export-data-btn')?.addEventListener('click', () => {
+        const payload = JSON.stringify({ exportedAt: new Date().toISOString(), solves }, null, 2);
+        const temp = document.createElement('textarea');
+        temp.value = payload;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast(`已複製 ${solves.length} 筆成績 JSON 備份至剪貼簿`);
+        } catch (err) {
+          showToast('匯出失敗，請檢查瀏覽器權限');
+        }
+        document.body.removeChild(temp);
+      });
+
+      if (goalSecInput) {
+        try {
+          const savedGoal = localStorage.getItem(GOAL_KEY);
+          if (savedGoal) goalSecInput.value = savedGoal;
+        } catch (err) {
+          // 忽略儲存限制
+        }
+        goalSecInput.addEventListener('change', () => {
+          try {
+            localStorage.setItem(GOAL_KEY, goalSecInput.value);
+          } catch (err) {
+            // 忽略儲存限制
+          }
+          renderDeluxeAnalytics();
+        });
+      }
+
+      loadSolves();
+      setNewScramble();
+      renderStatsAndHistory();
+
+      // =========================================================================
+      // 2. Cross 與 F2L 情境範例
+      // =========================================================================
+      const F2L_CASES = [
+        {
+          tag: 'F2L · 基礎入槽',
+          title: '白面朝右，綠紅已配對在頂層',
+          desc: '角塊白色朝右、邊塊已與角塊同色並排在頂層右側，直接轉到右槽上方順勢放入即可。',
+          alg: "U R U' R'"
+        },
+        {
+          tag: 'F2L · 基礎入槽',
+          title: '白面朝前，綠紅已配對在頂層',
+          desc: '角塊白色朝前、邊塊已與角塊同色並排在頂層前側，調整 U 面後從前方放入底槽。',
+          alg: "U' F' U F"
+        },
+        {
+          tag: 'F2L · 分離配對',
+          title: '頂色不同：角白朝上，邊塊在頂層',
+          desc: '角塊頂面為白色，邊塊在頂層另一側；先將邊塊移到對面位置再把角塊帶過去合併。',
+          alg: "U R U2 R' U R U' R'"
+        },
+        {
+          tag: 'F2L · 分離配對',
+          title: '頂色相同：角白朝右，邊塊在頂層',
+          desc: '角塊與邊塊頂色相同但位置分開，先將角塊轉開、讓邊塊靠攏後再一起轉回底層。',
+          alg: "R U R' U' R U R'"
+        },
+        {
+          tag: 'F2L · 槽內分離',
+          title: '角塊已入底槽但方向錯誤',
+          desc: '白色角塊卡在右下底槽且朝向不對，先把角塊提出到頂層並調整邊塊位置後重新配對。',
+          alg: "R U' R' U' R U R'"
+        },
+        {
+          tag: 'F2L · 邊塊在槽',
+          title: '邊塊卡在中層槽位但反轉',
+          desc: '目標邊塊已在中層但前後顏色反了，先用基本公式將它提到頂層，再與角塊做標準配對。',
+          alg: "R U R' U' F' U' F"
+        },
+        {
+          tag: 'F2L · 左手對稱',
+          title: '左側槽位基礎配對入槽',
+          desc: '對應左側 F2L 槽位的基礎配對，練習左手食指撥動與順暢入槽手感。',
+          alg: "U' L' U L"
+        },
+        {
+          tag: 'F2L · 連貫配對',
+          title: '角白朝上搭配頂層側邊塊',
+          desc: '常見的頂白角塊與側邊塊組合，透過兩次短序列完成配對並直接推入槽位。',
+          alg: "U' R U2' R' U2 R U' R'"
+        }
+      ];
+
+      const f2lGridEl = document.getElementById('f2l-cases-grid');
+      if (f2lGridEl) {
+        F2L_CASES.forEach((c) => {
+          const card = document.createElement('div');
+          card.className =
+            'rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between space-y-3 hover:border-indigo-400 dark:hover:border-indigo-600 transition';
+          card.innerHTML = `
+            <div class="space-y-1.5">
+              <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${c.tag}</span>
+              <h4 class="font-bold text-sm text-slate-900 dark:text-white">${c.title}</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${c.desc}</p>
+            </div>
+            <div class="space-y-2">
+              <div class="font-mono text-xs font-bold bg-slate-100 dark:bg-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200">
+                ${c.alg}
+              </div>
+              <button type="button" data-f2l-alg="${c.alg}" class="f2l-try-btn w-full py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                在 3D 中試轉
+              </button>
+            </div>
+          `;
+          f2lGridEl.appendChild(card);
+        });
+
+        f2lGridEl.querySelectorAll('.f2l-try-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const alg = btn.getAttribute('data-f2l-alg') || '';
+            if (seqInput) seqInput.value = alg;
+            loadSequenceFromInput(true);
+            document.getElementById('simulator-section')?.scrollIntoView({ behavior: 'smooth' });
+            showToast(`已載入 F2L 公式：${alg}`);
+          });
+        });
+      }
+
+      // =========================================================================
+      // 2.5 豪華版：F2L 隨機抽題與每日速解課表
+      // =========================================================================
+      const drawF2lBtn = document.getElementById('draw-f2l-btn');
+      const loadDrawnF2lBtn = document.getElementById('load-drawn-f2l-btn');
+      const drawnF2lCard = document.getElementById('drawn-f2l-card');
+      let latestDrawnF2l = null;
+
+      function pickRandomF2lCase() {
+        if (!Array.isArray(F2L_CASES) || F2L_CASES.length === 0) return;
+        const idx = Math.floor(Math.random() * F2L_CASES.length);
+        latestDrawnF2l = F2L_CASES[idx];
+        if (!drawnF2lCard) return;
+        drawnF2lCard.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${latestDrawnF2l.tag}</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">建議先觀察角塊與邊塊頂色是否一致</span>
+          </div>
+          <div class="text-base font-extrabold text-slate-900 dark:text-white">${latestDrawnF2l.title}</div>
+          <div class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${latestDrawnF2l.desc}</div>
+          <div class="font-mono text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-indigo-700 dark:text-indigo-300">
+            解法公式：${latestDrawnF2l.alg}
+          </div>
+        `;
+      }
+
+      drawF2lBtn?.addEventListener('click', () => {
+        pickRandomF2lCase();
+        showToast('已抽出新的 F2L 練習情境');
+      });
+
+      loadDrawnF2lBtn?.addEventListener('click', () => {
+        if (!latestDrawnF2l) pickRandomF2lCase();
+        if (!latestDrawnF2l) return;
+        if (seqInput) seqInput.value = latestDrawnF2l.alg;
+        loadSequenceFromInput(true);
+        document.getElementById('simulator-section')?.scrollIntoView({ behavior: 'smooth' });
+        showToast(`已載入 ${latestDrawnF2l.title} 至 3D 播放器`);
+      });
+
+      const ROUTINE_KEY = 'cfop_daily_routine_v1';
+      const DAILY_TASKS = [
+        { id: 'cross', label: '觀察 15 秒內規劃底十字，盲轉完成 Cross（5 趟）' },
+        { id: 'f2l', label: '抽練 F2L 配對 10 組，刻意放慢尋找下一組目標塊（Lookahead）' },
+        { id: 'oll_pll', label: '完成 1 輪 OLL / PLL 辨認測驗並標記「需加強」公式' },
+        { id: 'ao5', label: '使用計時器完成 1 輪 Ao5（5 趟）並檢視走勢與階段分布' }
+      ];
+
+      let checkedTasks = {};
+      try {
+        checkedTasks = JSON.parse(localStorage.getItem(ROUTINE_KEY) || '{}') || {};
+      } catch (err) {
+        checkedTasks = {};
+      }
+
+      function renderDailyRoutine() {
+        const listEl = document.getElementById('daily-routine-list');
+        const badgeEl = document.getElementById('daily-routine-badge');
+        if (!listEl) return;
+        let doneCount = 0;
+        listEl.innerHTML = DAILY_TASKS.map((task) => {
+          const isDone = Boolean(checkedTasks[task.id]);
+          if (isDone) doneCount++;
+          return `
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 cursor-pointer select-none">
+              <input type="checkbox" data-task-id="${task.id}" ${isDone ? 'checked' : ''} class="routine-cb mt-0.5 rounded text-indigo-600 focus:ring-indigo-500" />
+              <span class="${isDone ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'} leading-snug">${task.label}</span>
+            </label>
+          `;
+        }).join('');
+
+        if (badgeEl) {
+          badgeEl.textContent = `今日課表進度：${doneCount} / ${DAILY_TASKS.length} 項完成`;
+        }
+
+        listEl.querySelectorAll('.routine-cb').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            const id = cb.getAttribute('data-task-id');
+            if (!id) return;
+            checkedTasks[id] = cb.checked;
+            try {
+              localStorage.setItem(ROUTINE_KEY, JSON.stringify(checkedTasks));
+            } catch (err) {
+              // 忽略儲存限制
+            }
+            renderDailyRoutine();
+          });
+        });
+      }
+
+      document.getElementById('reset-routine-btn')?.addEventListener('click', () => {
+        checkedTasks = {};
+        try {
+          localStorage.removeItem(ROUTINE_KEY);
+        } catch (err) {
+          // 忽略儲存限制
+        }
+        renderDailyRoutine();
+        showToast('已重設今日訓練清單');
+      });
+
+      renderDailyRoutine();
+      pickRandomF2lCase();
+
+      // =========================================================================
+      // 3. 2-Look OLL / 完整 OLL / 完整 PLL 公式庫、熟練度與辨認測驗
+      // =========================================================================
+      const TWO_LOOK_OLL = [
+        {
+          code: 'OLL-27',
+          name: 'Sune（小魚／順時針魚）',
+          hint: '頂面已有黃十字，前左角塊黃色朝前；最經典的角塊翻色公式。',
+          alg: "R U R' U R U2 R'",
+          topMask: [0, 1, 0, 1, 1, 1, 0, 1, 1]
+        },
+        {
+          code: 'OLL-26',
+          name: 'Anti-Sune（逆時針魚）',
+          hint: '頂面已有黃十字，前右角塊黃色朝前，與 Sune 對稱。',
+          alg: "R U2' R' U' R U' R'",
+          topMask: [0, 1, 0, 1, 1, 1, 1, 1, 0]
+        },
+        {
+          code: 'OLL-21',
+          name: 'H（雙車頭燈／十字翻四角）',
+          hint: '左右兩側各有兩個黃角塊朝外，形成對稱雙車頭燈。',
+          alg: "F (R U R' U') (R U R' U') (R U R' U') F'",
+          topMask: [0, 1, 0, 1, 1, 1, 0, 1, 0]
+        },
+        {
+          code: 'OLL-22',
+          name: 'Pi（雙眼／左右雙角朝外）',
+          hint: '頂面形成橫向黃色帶，前後各有黃色角塊朝外。',
+          alg: "R U2 R2' U' R2 U' R2' U2 R",
+          topMask: [0, 1, 0, 1, 1, 1, 0, 1, 0]
+        },
+        {
+          code: 'OLL-23',
+          name: 'U（單車頭燈／三角朝外）',
+          hint: '後方兩個角塊已黃色朝上，前方兩個角塊黃色朝外。',
+          alg: "R2 D' R U2 R' D R U2 R",
+          topMask: [1, 1, 1, 1, 1, 1, 0, 1, 0]
+        },
+        {
+          code: 'OLL-24',
+          name: 'T（變色龍／對角雙黃角）',
+          hint: '左前與右後角塊黃色朝上，其餘角塊黃色在側面。',
+          alg: "(r U R' U') (r' F R F')",
+          topMask: [0, 1, 1, 1, 1, 1, 1, 1, 0]
+        },
+        {
+          code: 'OLL-25',
+          name: 'L（弓形／對角另一組）',
+          hint: '右前與左後角塊黃色朝上，可搭配視角或對稱公式處理。',
+          alg: "F' (r U R' U') (r' F R)",
+          topMask: [1, 1, 0, 1, 1, 1, 0, 1, 1]
+        }
+      ];
+
+      const FULL_OLL_EXTRA = [
+        {
+          code: 'OLL-45',
+          name: 'Fish / T-Shape（T 字形翻邊）',
+          hint: '頂面呈現 T 字形黃色塊，常用於頂面邊塊定向。',
+          alg: "F (R U R' U') F'",
+          topMask: [1, 1, 1, 0, 1, 0, 0, 1, 0]
+        },
+        {
+          code: 'OLL-33',
+          name: 'Keyhole / T-Line',
+          hint: '頂面中間與兩側形成橫線與單點特徵。',
+          alg: "(R U R' U') (R' F R F')",
+          topMask: [0, 1, 0, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'OLL-28',
+          name: 'Stealth / All Corners Oriented',
+          hint: '四角皆已翻正，僅剩兩組邊塊需要翻色。',
+          alg: "(r U R' U') (r' R U R U' R')",
+          topMask: [1, 0, 1, 1, 1, 1, 1, 0, 1]
+        },
+        {
+          code: 'OLL-57',
+          name: 'H-Center / Dot 進階',
+          hint: '中心與特定邊角組合，適合進階單步完成頂面黃色。',
+          alg: "(R U R' U') (M' U R U' r')",
+          topMask: [1, 0, 1, 1, 1, 1, 1, 0, 1]
+        },
+        {
+          code: 'OLL-20',
+          name: 'X-Shape / 全點翻面',
+          hint: '中心與四斜角已黃色朝上，四邊塊待翻色。',
+          alg: "r U R' U' M2 U R U' R' U' M'",
+          topMask: [1, 0, 1, 0, 1, 0, 1, 0, 1]
+        },
+        {
+          code: 'OLL-51',
+          name: 'Bottle Cap / 瓶蓋形',
+          hint: '頂面呈現瓶蓋輪廓，指法流暢好記。',
+          alg: "F (R U R' U') (R U R' U') F'",
+          topMask: [0, 1, 0, 1, 1, 1, 1, 1, 1]
+        }
+      ];
+
+      const FULL_PLL = [
+        {
+          code: 'Ua-perm',
+          name: 'Ua 三邊順時針循環',
+          hint: '一組三連塊在後方已對齊，前方三個邊塊順時針輪換。',
+          alg: "M2 U M U2 M' U M2",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 0, 1]
+        },
+        {
+          code: 'Ub-perm',
+          name: 'Ub 三邊逆時針循環',
+          hint: '一組三連塊在後方已對齊，前方三個邊塊逆時針輪換。',
+          alg: "M2 U' M U2 M' U' M2",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 0, 1]
+        },
+        {
+          code: 'H-perm',
+          name: 'H 相對雙邊互換',
+          hint: '前後左右四個邊塊各自與對面邊塊互換，四角皆已對齊。',
+          alg: "M2 U M2 U2 M2 U M2",
+          topMask: [1, 0, 1, 0, 1, 0, 1, 0, 1]
+        },
+        {
+          code: 'Z-perm',
+          name: 'Z 相鄰雙邊互換',
+          hint: '相鄰兩對邊塊互相交換，四角皆已對齊。',
+          alg: "M' U M2 U M2 U M' U2 M2",
+          topMask: [1, 0, 1, 0, 1, 0, 1, 0, 1]
+        },
+        {
+          code: 'T-perm',
+          name: 'T 換角換邊',
+          hint: '左側有一對同色角塊（車頭燈），右側兩個角塊與前後兩邊塊互換。',
+          alg: "(R U R' U') (R' F) (R2 U' R' U') (R U R' F')",
+          topMask: [1, 1, 0, 1, 1, 1, 1, 1, 0]
+        },
+        {
+          code: 'Y-perm',
+          name: 'Y 雙角雙邊交換',
+          hint: '常見的換角換邊公式，適合熟練後減少轉向。',
+          alg: "F (R U' R' U') (R U R' F') (R U R' U') (R' F R F')",
+          topMask: [1, 1, 1, 1, 1, 1, 0, 1, 0]
+        },
+        {
+          code: 'Jb-perm',
+          name: 'Jb 側塊換角換邊',
+          hint: '右側有同色塊配對，搭配順手 R / U / L 指法非常快。',
+          alg: "(R U R' F') (R U R' U') (R' F) (R2 U' R') U'",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 0]
+        },
+        {
+          code: 'Ja-perm',
+          name: 'Ja 鏡像換角換邊',
+          hint: 'Jb 的對稱鏡像版本，熟悉後可大幅提升 PLL 速度。',
+          alg: "(L' U' L F) (L' U' L U) (L F') (L2 U L) U",
+          topMask: [1, 1, 1, 1, 1, 1, 0, 1, 1]
+        },
+        {
+          code: 'Aa-perm',
+          name: 'Aa 三角順時針循環',
+          hint: '三個角塊順時針輪換，其餘角塊與邊塊已就定位。',
+          alg: "x (R' U R') D2 (R U' R') D2 R2 x'",
+          topMask: [1, 1, 0, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Ab-perm',
+          name: 'Ab 三角逆時針循環',
+          hint: '三個角塊逆時針輪換，與 Aa 互為逆操作。',
+          alg: "x R2 D2 (R U R') D2 (R U' R) x'",
+          topMask: [0, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'E-perm',
+          name: 'E 兩組對角換角',
+          hint: '兩組對角角塊各自互換，邊塊皆已正確。',
+          alg: "x' (R U' R' D) (R U R' D') (R U R' D) (R U' R' D') x",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'F-perm',
+          name: 'F 相鄰換角與換邊',
+          hint: '一側有完整同色條，其餘角塊與邊塊交叉交換。',
+          alg: "(R' U' F') (R U R' U') (R' F) (R2 U' R' U') (R U R' U) R",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Ga-perm',
+          name: 'Ga G 循環之一',
+          hint: 'G 排列共四條（Ga/Gb/Gc/Gd），先辨認同色塊與車頭燈位置。',
+          alg: "R2 U (R' U R' U') (R U' R2) D U' (R' U R D')",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Gb-perm',
+          name: 'Gb G 循環之二',
+          hint: '辨認特徵與 Ga 對稱，可依順手程度挑選主用公式。',
+          alg: "(R' U' R) (U D') (R2 U R' U) (R U' R U') (R2' D)",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Gc-perm',
+          name: 'Gc G 循環之三',
+          hint: 'G 排列中常見的高頻公式之一，注意 D 與 U 的配合。',
+          alg: "R2' U' (R U' R U) (R' U R2) D' U (R U' R' D)",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Gd-perm',
+          name: 'Gd G 循環之四',
+          hint: 'G 排列第四條，搭配辨認測驗多看幾次即可快速區分。',
+          alg: "(R U R') (U' D) (R2' U' R U') (R' U R' U) (R2 D')",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Na-perm',
+          name: 'Na 對角換角與對邊互換',
+          hint: '兩組對角角塊互換，同時兩組對邊互換。',
+          alg: "(R U R' U) (R U R' F') (R U R' U') (R' F) (R2 U' R' U2) (R U' R')",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Nb-perm',
+          name: 'Nb 對角換角與對邊互換（鏡像）',
+          hint: '與 Na 相似，注意起手與結尾的 U 轉向。',
+          alg: "(R' U R U') (R' F' U' F) (R U R' F) (R' F' R U' R)",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Ra-perm',
+          name: 'Ra 換角與相鄰換邊',
+          hint: 'R 排列之一，注意辨認同色方塊與車頭燈相對位置。',
+          alg: "(R U' R' U') (R U R D) (R' U' R D') (R' U2 R') U'",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'Rb-perm',
+          name: 'Rb 換角與相鄰換邊（鏡像）',
+          hint: '與 Ra 互為鏡像，可挑自己最順手的一條練熟。',
+          alg: "(R2 F R U) (R U' R' F') (R U2' R' U2) R'",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        },
+        {
+          code: 'V-perm',
+          name: 'V 對角換角與相鄰換邊',
+          hint: '角塊與邊塊呈交叉交換，熟練後指法相當俐落。',
+          alg: "(R' U R' U') y (R' F' R2 U' R' U) (R' F R F)",
+          topMask: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        }
+      ];
+
+      function buildTopSvg(mask, isPll) {
+        const size = 68;
+        const cell = 18;
+        const gap = 3;
+        const pad = 4;
+        const activeColor = isPll ? '#6366f1' : '#facc15';
+        const inactiveColor = '#334155';
+
+        let rects = '';
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const idx = r * 3 + c;
+            const on = Boolean(mask && mask[idx]);
+            const x = pad + c * (cell + gap);
+            const y = pad + r * (cell + gap);
+            rects += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="4" fill="${on ? activeColor : inactiveColor}" />`;
+          }
+        }
+
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" class="shrink-0 rounded-xl bg-slate-900 p-0.5 shadow-inner" aria-hidden="true">
+            ${rects}
+          </svg>
+        `;
+      }
+
+      const MASTERY_KEY = 'cfop_alg_mastery_v1';
+      let masteryMap = {};
+      try {
+        masteryMap = JSON.parse(localStorage.getItem(MASTERY_KEY) || '{}') || {};
+      } catch (err) {
+        masteryMap = {};
+      }
+      function saveMasteryMap() {
+        try {
+          localStorage.setItem(MASTERY_KEY, JSON.stringify(masteryMap));
+        } catch (err) {
+          // 忽略儲存限制
+        }
+      }
+
+      const MASTERY_META = {
+        none: { label: '未標記', cls: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' },
+        mastered: { label: '✓ 已熟練', cls: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' },
+        learning: { label: '◐ 練習中', cls: 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300' },
+        weak: { label: '! 需加強', cls: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300' }
+      };
+
+      let activeAlgTab = '2look-oll';
+      const algGridEl = document.getElementById('alg-grid');
+      const algSearchInput = document.getElementById('alg-search-input');
+      const masteryFilterSelect = document.getElementById('mastery-filter-select');
+
+      function getCurrentAlgList() {
+        if (activeAlgTab === '2look-oll') return TWO_LOOK_OLL;
+        if (activeAlgTab === 'full-oll') return [...TWO_LOOK_OLL, ...FULL_OLL_EXTRA];
+        return FULL_PLL;
+      }
+
+      function renderAlgorithmsGrid() {
+        if (!algGridEl) return;
+        const kw = algSearchInput ? algSearchInput.value.trim().toLowerCase() : '';
+        const mFilter = masteryFilterSelect ? masteryFilterSelect.value : 'all';
+        const list = getCurrentAlgList().filter((item) => {
+          const st = masteryMap[item.code] || 'none';
+          if (mFilter !== 'all' && st !== mFilter) return false;
+          if (!kw) return true;
+          const txt = `${item.code} ${item.name} ${item.hint} ${item.alg}`.toLowerCase();
+          return txt.includes(kw);
+        });
+
+        algGridEl.innerHTML = '';
+        if (list.length === 0) {
+          algGridEl.innerHTML =
+            '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-400">找不到符合的公式，請嘗試其他關鍵字或篩選條件。</div>';
+          return;
+        }
+
+        const isPll = activeAlgTab === 'pll';
+        list.forEach((item) => {
+          const st = masteryMap[item.code] || 'none';
+          const meta = MASTERY_META[st] || MASTERY_META.none;
+          const card = document.createElement('div');
+          card.className =
+            'rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3.5';
+
+          card.innerHTML = `
+            <div class="flex items-start gap-3.5">
+              ${buildTopSvg(item.topMask, isPll)}
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${item.code}</span>
+                  <button type="button" data-cycle-mastery="${item.code}" class="cycle-mastery-btn text-[11px] font-bold px-2 py-0.5 rounded-md ${meta.cls} transition" title="點擊切換熟練度狀態">
+                    ${meta.label}
+                  </button>
+                </div>
+                <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">${item.name}</h3>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${item.hint}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="font-mono text-xs sm:text-sm font-bold bg-slate-100 dark:bg-slate-800 rounded-xl px-3 py-2 text-slate-900 dark:text-slate-100 break-words">
+                ${item.alg}
+              </div>
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  data-try-alg="${item.alg}"
+                  class="try-alg-btn flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition"
+                >
+                  3D 試轉公式
+                </button>
+                <button
+                  type="button"
+                  data-inv-alg="${item.alg}"
+                  class="inv-alg-btn py-1.5 px-2.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+                >
+                  套用反轉練辨認
+                </button>
+              </div>
+            </div>
+          `;
+          algGridEl.appendChild(card);
+        });
+
+        algGridEl.querySelectorAll('.cycle-mastery-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const code = btn.getAttribute('data-cycle-mastery');
+            if (!code) return;
+            const order = ['none', 'learning', 'mastered', 'weak'];
+            const cur = masteryMap[code] || 'none';
+            const next = order[(order.indexOf(cur) + 1) % order.length];
+            masteryMap[code] = next;
+            saveMasteryMap();
+            renderAlgorithmsGrid();
+          });
+        });
+
+        algGridEl.querySelectorAll('.try-alg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const alg = btn.getAttribute('data-try-alg') || '';
+            if (seqInput) seqInput.value = alg;
+            loadSequenceFromInput(true);
+            document.getElementById('simulator-section')?.scrollIntoView({ behavior: 'smooth' });
+            showToast(`已載入公式：${alg}`);
+          });
+        });
+
+        algGridEl.querySelectorAll('.inv-alg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const alg = btn.getAttribute('data-inv-alg') || '';
+            const inv = invertAlgorithm(alg);
+            applyScrambleStringTo3D(inv);
+            document.getElementById('simulator-section')?.scrollIntoView({ behavior: 'smooth' });
+            showToast('已套用反轉公式產生情境，請辨認頂層狀態');
+          });
+        });
+      }
+
+      document.querySelectorAll('.alg-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeAlgTab = btn.getAttribute('data-alg-tab') || '2look-oll';
+          document.querySelectorAll('.alg-tab-btn').forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? 'alg-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition'
+              : 'alg-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-300 transition';
+          });
+          renderAlgorithmsGrid();
+        });
+      });
+
+      algSearchInput?.addEventListener('input', renderAlgorithmsGrid);
+      masteryFilterSelect?.addEventListener('change', renderAlgorithmsGrid);
+
+      const toggleQuizBtn = document.getElementById('toggle-quiz-btn');
+      const quizPanel = document.getElementById('quiz-panel');
+      const quizBody = document.getElementById('quiz-body');
+      const quizScoreBadge = document.getElementById('quiz-score-badge');
+      const nextQuizBtn = document.getElementById('next-quiz-btn');
+      let quizCorrect = 0;
+      let quizTotal = 0;
+      let quizAnswered = false;
+
+      function generateQuizQuestion() {
+        if (!quizBody) return;
+        quizAnswered = false;
+        const pool = [...TWO_LOOK_OLL, ...FULL_OLL_EXTRA, ...FULL_PLL];
+        const target = pool[Math.floor(Math.random() * pool.length)];
+        const isPll = target.code.includes('perm');
+
+        const distractors = pool
+          .filter((x) => x.code !== target.code)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+        const options = [target, ...distractors].sort(() => Math.random() - 0.5);
+
+        quizBody.innerHTML = `
+          <div class="flex flex-col items-center gap-2 shrink-0">
+            ${buildTopSvg(target.topMask, isPll)}
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">請選出對應公式名稱</span>
+          </div>
+          <div class="flex-1 w-full space-y-2.5">
+            <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
+              提示特徵：${target.hint}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${options
+                .map(
+                  (opt) => `
+                <button type="button" data-opt-code="${opt.code}" class="quiz-opt-btn text-left p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-indigo-500 transition">
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">${opt.code} · ${opt.name}</div>
+                  <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">${opt.alg}</div>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        `;
+
+        quizBody.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (quizAnswered) return;
+            quizAnswered = true;
+            quizTotal++;
+            const picked = btn.getAttribute('data-opt-code');
+            const isRight = picked === target.code;
+            if (isRight) quizCorrect++;
+            if (quizScoreBadge) quizScoreBadge.textContent = `答對：${quizCorrect} / ${quizTotal} 題`;
+
+            quizBody.querySelectorAll('.quiz-opt-btn').forEach((b) => {
+              const c = b.getAttribute('data-opt-code');
+              if (c === target.code) {
+                b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/50');
+              } else if (c === picked && !isRight) {
+                b.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/50');
+              }
+            });
+            showToast(isRight ? '答對了！辨認很準確' : `正確答案是 ${target.code}（${target.name}）`);
+          });
+        });
+      }
+
+      toggleQuizBtn?.addEventListener('click', () => {
+        if (!quizPanel) return;
+        const willShow = quizPanel.classList.contains('hidden');
+        quizPanel.classList.toggle('hidden', !willShow);
+        toggleQuizBtn.textContent = willShow ? '✕ 關閉辨認測驗' : '🎯 開啟辨認小測驗';
+        if (willShow) generateQuizQuestion();
+      });
+
+      nextQuizBtn?.addEventListener('click', generateQuizQuestion);
+
+      renderAlgorithmsGrid();
+
+      // =========================================================================
+      // 4. 速解教學網站與學習管道索引（含免費自學工具與付費課程）
+      // =========================================================================
+      const RESOURCES = [
+        {
+          name: 'csTimer',
+          url: 'https://cstimer.net/',
+          cats: ['timer'],
+          badge: '免費計時工具',
+          paidNote: '免費網頁工具',
+          desc: '速解玩家最常用的專業網頁計時器，支援 WCA 各項打亂、Ao5/Ao12/Ao100 統計、工具面板與匯出紀錄。'
+        },
+        {
+          name: '一小時魔術方塊 / 學盲解（1hrbld.tw）',
+          url: 'https://1hrbld.tw/',
+          cats: ['tutorial', 'algs'],
+          badge: '免費中文教學',
+          paidNote: '免費網站資源',
+          desc: '台灣知名的魔術方塊教學網站，涵蓋新手入門、CFOP 速解概念引導與盲解教學。'
+        },
+        {
+          name: '小丸號魔術方塊教學（maru.tw）',
+          url: 'https://maru.tw/',
+          cats: ['tutorial', 'algs'],
+          badge: '免費中文教學',
+          paidNote: '免費教學專區',
+          desc: '提供三階基礎、F2L、公式整理以及多階與異形方塊教學，適合台灣玩家查詢。'
+        },
+        {
+          name: '新魔方小天地（cube.pinpincuber.com）',
+          url: 'https://cube.pinpincuber.com/',
+          cats: ['tutorial', 'algs'],
+          badge: '免費公式與教學',
+          paidNote: '免費網站資源',
+          desc: '整理三階 LBL 基礎、PLL 公式與方塊評測調整心得，方便對照練習。'
+        },
+        {
+          name: 'SlowerCuber 魔術方塊教學（slowercuber.net）',
+          url: 'https://slowercuber.net/',
+          cats: ['tutorial', 'algs'],
+          badge: '免費速解進階',
+          paidNote: '免費網站資源',
+          desc: '針對速解指法、F2L 觀念、公式挑選與學習資源整理，適合想穩定邁向 Sub-20 的玩家。'
+        },
+        {
+          name: 'ChiaCube 魔術方塊教學（chiacube.tw）',
+          url: 'https://chiacube.tw/',
+          cats: ['tutorial'],
+          badge: '免費系統教學',
+          paidNote: '免費網站資源',
+          desc: '提供從基礎到進階速解的中文教學文章，脈絡清晰，適合按部就班自學。'
+        },
+        {
+          name: 'Cubzor 公式速查表（cubzor.com）',
+          url: 'https://cubzor.com/zh-tw/learn/algorithm-cheatsheet',
+          cats: ['algs'],
+          badge: '免費公式速查',
+          paidNote: '免費速查表',
+          desc: '提供繁體中文的 2-Look OLL/PLL、完整 OLL（57 條）、完整 PLL（21 條）與 F2L 速查整理。'
+        },
+        {
+          name: 'AlgDb 公式資料庫（algdb.net）',
+          url: 'https://algdb.net/',
+          cats: ['algs'],
+          badge: '免費進階公式庫',
+          paidNote: '免費資料庫',
+          desc: '收錄大量 OLL、PLL、F2L 與高階公式替代解法，可比較不同高手常用的公式版本。'
+        },
+        {
+          name: 'OnlineCube 線上 3D 方塊（onlinecube.com）',
+          url: 'https://onlinecube.com/',
+          cats: ['timer'],
+          badge: '免費線上模擬',
+          paidNote: '免費網頁模擬',
+          desc: '免安裝即可在瀏覽器操作 3D 三階方塊、查看基礎步驟與練習計時。'
+        },
+        {
+          name: '夢想一號魔術方塊學院（dreamcube.tw）',
+          url: 'https://dreamcube.tw/',
+          cats: ['paid', 'onsite', 'tutor', 'online-course'],
+          badge: '付費 · 實體／家教／視訊',
+          paidNote: '參考：體驗課約 NT$590、營隊／速解一對一依方案計費',
+          desc: '提供實體教室、寒令營、到府家教與針對 CFOP 的線上視訊一對一速解課程，適合需要系統指導或針對性突破的學習者。'
+        },
+        {
+          name: '小丸號魔術方塊學院（maru.tw）',
+          url: 'https://maru.tw/',
+          cats: ['paid', 'onsite', 'tutor'],
+          badge: '付費 · 營隊／常態／家教',
+          paidNote: '參考：入門／速解特訓營隊約 NT$3,680～NT$4,580 起',
+          desc: '涵蓋基礎入門營、三階速解特訓、異形方塊課程與家教／揪團開班媒合，適合假期集中衝刺或揪團學習。'
+        },
+        {
+          name: '魔方小天地課程（pinpin.tw）',
+          url: 'https://pinpin.tw/',
+          cats: ['paid', 'onsite', 'online-course'],
+          badge: '付費 · 實體小班／單堂速解',
+          paidNote: '參考：基礎期課約 NT$2,400、單堂速解班約 NT$800 起',
+          desc: '提供各地實體小班、單堂速解加強班與線上視訊課程，適合想先上單堂課調整觀念或就近參與小班教學的人。'
+        },
+        {
+          name: '線上影音課程平台（Hahow 等）',
+          url: 'https://hahow.in/',
+          cats: ['paid', 'online-course'],
+          badge: '付費 · 線上影音課',
+          paidNote: '參考：依各課程定價與檔期優惠，一次購買可反覆觀看',
+          desc: '適合時間彈性、喜歡在家反覆觀看公式拆解、速解觀念或盲解步驟的學習者，可依自身節奏安排進度。'
+        }
+      ];
+
+      let activeResCat = 'all';
+      const resourcesGridEl = document.getElementById('resources-grid');
+      const resourceSearchInput = document.getElementById('resource-search-input');
+
+      function renderResourcesGrid() {
+        if (!resourcesGridEl) return;
+        const kw = resourceSearchInput ? resourceSearchInput.value.trim().toLowerCase() : '';
+        const list = RESOURCES.filter((r) => {
+          const catMatch = activeResCat === 'all' || (Array.isArray(r.cats) && r.cats.includes(activeResCat));
+          if (!catMatch) return false;
+          if (!kw) return true;
+          return `${r.name} ${r.desc} ${r.badge} ${r.paidNote || ''}`.toLowerCase().includes(kw);
+        });
+
+        resourcesGridEl.innerHTML = '';
+        if (list.length === 0) {
+          resourcesGridEl.innerHTML =
+            '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-sm text-slate-400">找不到符合的網站或課程管道，請嘗試其他關鍵字或分類。</div>';
+          return;
+        }
+
+        list.forEach((r) => {
+          const isPaid = Array.isArray(r.cats) && r.cats.includes('paid');
+          const card = document.createElement('a');
+          card.href = r.url;
+          card.target = '_blank';
+          card.rel = 'noopener noreferrer';
+          card.className = isPaid
+            ? 'group rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-300/80 dark:border-amber-700/70 hover:border-amber-500 p-5 shadow-xs flex flex-col justify-between space-y-3 transition'
+            : 'group rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-400 p-5 shadow-xs flex flex-col justify-between space-y-3 transition';
+
+          card.innerHTML = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                  isPaid
+                    ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                }">${r.badge}</span>
+                <span class="text-xs text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">↗</span>
+              </div>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                ${r.name}
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                ${r.desc}
+              </p>
+            </div>
+            <div class="pt-1 flex items-center justify-between gap-2 text-[11px] font-mono">
+              <span class="text-slate-500 dark:text-slate-400 truncate">${r.paidNote || ''}</span>
+              <span class="text-indigo-600 dark:text-indigo-400 shrink-0">${r.url.replace(/^https?:\/\//, '')}</span>
+            </div>
+          `;
+          resourcesGridEl.appendChild(card);
+        });
+      }
+
+      document.querySelectorAll('.res-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeResCat = btn.getAttribute('data-res-cat') || 'all';
+          document.querySelectorAll('.res-cat-btn').forEach((b) => {
+            const active = b === btn;
+            const isPaidBtn = b.getAttribute('data-res-cat') === 'paid';
+            if (active) {
+              b.className = isPaidBtn
+                ? 'res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 text-white transition'
+                : 'res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition';
+            } else {
+              b.className = isPaidBtn
+                ? 'res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-400/50 transition'
+                : 'res-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 transition';
+            }
+          });
+          renderResourcesGrid();
+        });
+      });
+
+      resourceSearchInput?.addEventListener('input', renderResourcesGrid);
+      renderResourcesGrid();
+    })();
+  </script>
+</body>
+</html>
